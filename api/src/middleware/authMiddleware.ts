@@ -1,9 +1,9 @@
 
-import { Request , Response } from "express";
+import { NextFunction, Request , Response } from "express";
 import jwt from "jsonwebtoken"
 
 
-function VerfiyAuth(req : Request, res : Response) {
+function VerfiyAuth(req : Request, res : Response , next : NextFunction) {
 
   const token = req.cookies?.jwt
 
@@ -27,12 +27,11 @@ function VerfiyAuth(req : Request, res : Response) {
       })
     }
 
-    console.log('decodedValue' , decoded);
+
+    req.user = decoded;
+    return next();
 
   })
-
-
-
 
 
 }

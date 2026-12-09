@@ -10,5 +10,6 @@ CREATE TABLE groups (user_id INT NOT NULL REFERENCES users(user_id) , group_id S
 CREATE TABLE members (userid INT NOT NULL REFERENCES users(user_id) , group_id INT NOT NULL REFERENCES groups(group_id) , member_id SERIAL PRIMARY KEY , joined_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP);
 
 
+
 -- migrate:down
 

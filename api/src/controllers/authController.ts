@@ -66,7 +66,7 @@ async function Signup(req: Request, res: Response) {
   if (/^[a-zA-Z ]+$/.test(fullname) === false) {
     return res.status(400).json({
       success: false,
-      message: "Fullname should not contain any special characters and numbers.",
+      message: "Fullname can not contain any special characters and numbers.",
     });
   }
 
@@ -99,16 +99,16 @@ async function Signup(req: Request, res: Response) {
 
   } catch (error : any) {
 
-    if (error.code === '23505') {
+    console.log(error);
 
-     return res.status(401).json({
+    if (error.code === '23505') {
+      return res.status(409).json({
         success : false,
-        message : "Account alredy exists try login instead."
+        message : "An account with this email address already exists."
       })
 
     }
 
-    console.log(error);
     return res.status(500).json({
       success : false,
       message : "Server Error"
@@ -183,9 +183,34 @@ async function Login(req : Request , res : Response) {
 
 }
 
+async function DeleteAccount(req : Request , res : Response) {
+
+  const userid = req.user?.userid
+
+  try {
+
+   await pool.query("DELETE FROM users WHERE user_id = $1" , [userid])
+   return res.status(200).json({
+     success : true,
+      message : "Account Deleted Successfully."
+    })
+
+  }
+
+  catch (error : any) {
+
+  console.log(error.message);
+    res.json({
+      success : false,
+      message : "Server Error"
+    })
+  }
 
 
-export {Signup , Login};
+}
+
+
+export {Signup , Login , DeleteAccount};
 
 
 

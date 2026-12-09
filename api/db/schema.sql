@@ -212,7 +212,7 @@ ALTER TABLE ONLY public.users
 --
 
 ALTER TABLE ONLY public.groups
-    ADD CONSTRAINT groups_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(user_id);
+    ADD CONSTRAINT groups_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(user_id) ON DELETE CASCADE;
 
 
 --
@@ -220,7 +220,7 @@ ALTER TABLE ONLY public.groups
 --
 
 ALTER TABLE ONLY public.members
-    ADD CONSTRAINT members_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(group_id);
+    ADD CONSTRAINT members_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.groups(group_id) ON DELETE CASCADE;
 
 
 --
@@ -228,7 +228,7 @@ ALTER TABLE ONLY public.members
 --
 
 ALTER TABLE ONLY public.members
-    ADD CONSTRAINT members_userid_fkey FOREIGN KEY (userid) REFERENCES public.users(user_id);
+    ADD CONSTRAINT members_userid_fkey FOREIGN KEY (userid) REFERENCES public.users(user_id) ON DELETE CASCADE;
 
 
 --
@@ -243,4 +243,5 @@ ALTER TABLE ONLY public.members
 --
 
 INSERT INTO public.schema_migrations (version) VALUES
-    ('20261201085832');
+    ('20261201085832'),
+    ('20261209150942');

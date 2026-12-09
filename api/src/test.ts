@@ -34,3 +34,15 @@
 // console.log(objectTest);
 
 
+// const number0 = Number(17)
+// const number1 = Number(15)
+// const number2 = Number('Hello')
+// const number3 = Number(-17)
+
+// console.log('Number0', Number.isInteger( number0));
+// console.log('Number1', Number.isInteger(number1));
+// console.log('Number2', Number.isInteger(number2));
+// console.log('Number3', Number.isInteger(number3));
+
+
+
