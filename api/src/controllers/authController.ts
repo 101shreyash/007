@@ -80,7 +80,7 @@ async function Signup(req: Request, res: Response) {
   if (role !== "creator" && role !== "observer") {
     return res.status(400).json({
       success: false,
-      message: "Role must be either 'creator' or 'observer' . ",
+      message: "Role must be either 'creator' or 'observer' .",
     });
   }
 

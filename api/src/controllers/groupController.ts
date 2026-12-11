@@ -129,7 +129,35 @@ catch (error : any) {
 
 async function viewGroups(req : Request , res : Response) {
 
-  // will display all the groups in paginated format.
+  try {
+
+  const result =  await pool.query("SELECT group_id , group_name , group_description , created_date FROM groups;")
+  if (result.rowCount === 0) {
+
+   return res.status(404).json({
+      success : false,
+      message : "No Groups Created So Far."
+    })
+  }
+
+  // will implement pagination here.
+
+  return res.status(200).json({
+    success : true,
+    message : result.rows
+  })
+
+
+  }
+
+  catch (error : any) {
+
+   return res.status(200).json({
+      message : "Server Error"
+    })
+
+  }
+
 
 
 }
@@ -139,8 +167,8 @@ async function DeleteGroup(req : Request , res : Response) {
 
   const userid = req.user?.userid
   const role = req.user?.role
-  const group_id = Number(req.params.groupId)
-  const passkey = req.body.passkey
+  const group_id = Number(req.params?.groupId)
+  const passkey = req.body?.passkey
 
   if (role !== 'creator') {
 
@@ -166,29 +194,45 @@ async function DeleteGroup(req : Request , res : Response) {
     })
   }
 
-  if (validator.isStrongPassword(passkey) === false) {
-    return res.status(400).json({
-     success : false,
-     message : "Passkey must be at least 8 characters long and contain at least one lowercase letter, one uppercase letter, one number, and one special character.",
-  })
+  try {
 
-  }
-
-
-
-  const result = await pool.query("DELETE FROM groups WHERE user_id = $1 AND group_id = $2" , [userid , group_id])
+  const result = await pool.query("SELECT hashed_group_passkey from groups WHERE group_id =$1" , [group_id])
 
   if (result.rowCount === 0) {
-    return res.status(404).json({
+    return res.json({
       success : false,
-      message : "Group doesnot exist Deletation Failed."
+      message : "No Group Found With Given Group Id."
     })
   }
 
- return res.status(200).json({
-    success : true,
-    message : "Group Deleted Successfully."
+  const hashedPasskey = result.rows[0].hashed_group_passkey
+
+  const matched = await bcrypt.compare(passkey , hashedPasskey)
+
+  if (!matched) {
+    return res.status(200).json({
+      success : false,
+      message : "Passkey Didn't matched Group Deletation failed."
+    })
+  }
+
+  await pool.query("DELETE FROM groups WHERE group_id = $1;" , [group_id])
+  return res.status(200).json({
+    success : false,
+    message : "Group Deleted Sucessfully."
   })
+
+  }
+
+  catch (error : any) {
+    console.log(error.message);
+   return res.status(200).json({
+      success : false,
+      message : "Server Error"
+    })
+
+  }
+
 
 }
 
@@ -228,10 +272,55 @@ async function searchGroupName(req : Request , res : Response) {
     success : true,
     message : result.rows
   })
+}
+
+
+async function JoinGroup(req : Request , res : Response) {
+
+  // to be continued......
+
+const groupID = Number(req.params.groupId)
+
+console.log(groupID);
+
+
+const role = req.user?.role
+const userid = req.user?.userid
+
+if (role !== 'observer') {
+
+ return res.status(403).json({
+    success : false,
+    message : "You as a creator cannot perform this action."
+  })
+}
+
+
+if (!groupID) {
+
+ return res.status(400).json({
+    success : false,
+    message : "GroupID is required."
+  })
+
+}
+
+
+if (Number.isInteger(groupID) === false || groupID > 0) {
+  return res.status(400).json({
+    success : false,
+    message : "Enter valid groupID."
+ })
+}
+
+
+
+console.log('reached.');
+
 
 
 }
 
 
 
-export {createGroup , viewGroups , DeleteGroup , searchGroupName};
+export {createGroup , viewGroups , DeleteGroup , searchGroupName , JoinGroup};
