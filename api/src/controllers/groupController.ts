@@ -131,6 +131,9 @@ async function viewGroups(req : Request , res : Response) {
 
   try {
 
+    console.log(req.query);
+    // WE WILL PAGINATE THE DATA !!
+
   const result =  await pool.query("SELECT group_id , group_name , group_description , created_date FROM groups;")
   if (result.rowCount === 0) {
 
@@ -140,7 +143,6 @@ async function viewGroups(req : Request , res : Response) {
     })
   }
 
-  // will implement pagination here.
 
   return res.status(200).json({
     success : true,
@@ -152,12 +154,12 @@ async function viewGroups(req : Request , res : Response) {
 
   catch (error : any) {
 
-   return res.status(200).json({
+   return res.status(500).json({
+    success : false,
       message : "Server Error"
     })
 
   }
-
 
 
 }
@@ -277,50 +279,118 @@ async function searchGroupName(req : Request , res : Response) {
 
 async function JoinGroup(req : Request , res : Response) {
 
-  // to be continued......
-
-const groupID = Number(req.params.groupId)
-
-console.log(groupID);
-
-
 const role = req.user?.role
 const userid = req.user?.userid
+const groupId = Number(req.params.groupId)
+
+if (Number.isInteger(groupId) === false || groupId <1) {
+
+
+
+return res.status(400).json({
+    success : false,
+    message : "Enter valid groupId."
+  })
+}
 
 if (role !== 'observer') {
-
- return res.status(403).json({
+  return res.status(403).json({
     success : false,
-    message : "You as a creator cannot perform this action."
+    message : 'you as a creator cannot perform this action.'
   })
 }
 
+try {
 
-if (!groupID) {
+ const result = await pool.query('SELECT group_id FROM groups WHERE group_id = $1' , [groupId])
 
- return res.status(400).json({
+ if (result.rowCount === 0) {
+  return res.status(404).json({
     success : false,
-    message : "GroupID is required."
+    message : "No such group exists that matches with given id."
   })
+ }
 
-}
+ await pool.query("INSERT INTO members (userid,group_id) VALUES ($1,$2)" , [userid , groupId])
 
-
-if (Number.isInteger(groupID) === false || groupID > 0) {
-  return res.status(400).json({
-    success : false,
-    message : "Enter valid groupID."
+ return res.status(200).json({
+  success : true,
+  message : "Group Joined Successfully."
  })
+
+}
+
+catch (error : any) {
+
+  console.log(error);
+  return res.json({
+    success : false,
+    message : "Server Error"
+  })
+}
 }
 
 
 
-console.log('reached.');
+async function UpdateGroupInfo(req : Request , res : Response) {
 
+  const groupID = Number(req.params.groupId)
+  const groupName = req.body?.groupname;
+  const groupDescription = req.body?.description;
+  const groupPasskey = req.body.passkey
+  let hashedGroupPasskey = null;
+
+  if (Number.isInteger(groupID) === false || groupID < 0) {
+
+   return res.status(400).json({
+      success : false,
+      message : "Enter valid groupID."
+  })
+
+  }
+
+  try {
+
+   const result =  await pool.query('SELECT group_id FROM groups WHERE group_id = $1' , [groupID])
+
+   if (result.rowCount === 0) {
+    return res.status(404).json({
+      success : false,
+      message : "No such groups found with given ID."
+    })
+   }
+
+   if (groupPasskey !== undefined) {
+
+    hashedGroupPasskey = await bcrypt.hash(groupPasskey , 13)
+
+   }
+
+   // also we have to check the length of description and basic validations.
+
+
+   await pool.query("UPDATE groups SET group_name = COALESCE($1 , group_name) , hashed_group_passkey = COALESCE($2 , hashed_group_passkey) , group_description = COALESCE($3 , group_description) WHERE group_id = $4" , [groupName , hashedGroupPasskey , groupDescription , groupID])
+
+
+   return res.status(200).json({
+    success : true,
+    message : "Group information updated sucessfully."
+   })
+
+
+  }
+
+  catch (error : any) {
+    console.log(error);
+    return res.status(500).json({
+      success : false,
+      message : "Server Error"
+    })
+  }
 
 
 }
 
 
 
-export {createGroup , viewGroups , DeleteGroup , searchGroupName , JoinGroup};
+export {createGroup , viewGroups , DeleteGroup , searchGroupName , JoinGroup , UpdateGroupInfo};
