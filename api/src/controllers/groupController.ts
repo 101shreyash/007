@@ -42,6 +42,14 @@ if (groupName.length > 30) {
     success : false,
     message : "Group name cannot contain more than 30 characters."
   })
+}
+
+if (groupName.length <3) {
+
+return res.status(400).json({
+    success : false,
+    message : "Group name too short."
+  })
 
 }
 
@@ -131,7 +139,8 @@ async function viewGroups(req : Request , res : Response) {
 
   try {
 
-    console.log(req.query);
+    console.log(req.query?.page);
+    console.log(req.query?.limit);
     // WE WILL PAGINATE THE DATA !!
 
   const result =  await pool.query("SELECT group_id , group_name , group_description , created_date FROM groups;")
@@ -330,67 +339,136 @@ catch (error : any) {
 }
 }
 
-
-
 async function UpdateGroupInfo(req : Request , res : Response) {
 
+  const userID = req.user?.userid
   const groupID = Number(req.params.groupId)
-  const groupName = req.body?.groupname;
-  const groupDescription = req.body?.description;
-  const groupPasskey = req.body.passkey
+  const groupName : string | undefined = req.body?.groupname?.toLocaleLowerCase()?.trim();
+  const passKey : string | undefined = req.body?.passkey
+  const description : string | undefined = req.body?.description?.toLocaleLowerCase()?.trim();
+  const role = req.user?.role
+
   let hashedGroupPasskey = null;
 
-  if (Number.isInteger(groupID) === false || groupID < 0) {
-
-   return res.status(400).json({
+  if (role !== "creator") {
+   return res.status(403).json({
       success : false,
-      message : "Enter valid groupID."
+      message : "You as a observer cannot perform this action."
+    })
+  }
+
+  if (groupName === undefined && passKey === undefined && description === undefined) {
+
+    return res.status(400).json({
+      success : true,
+      message : "Provide atleast one field to update."
+    })
+
+  }
+
+if (Number.isInteger(groupID) === false || groupID < 1) {
+  return res.status(400).json({
+    success : false,
+    message : "Enter valid GroupID."
+  })
+}
+
+if (groupName !== undefined && typeof groupName === "string" && groupName.length < 3) {
+
+  return res.status(400).json({
+    success : false,
+    message : "Group Name too short!"
+  })
+}
+
+if (groupName !== undefined && typeof groupName === "string" && groupName.length > 30) {
+
+  return res.status(400).json({
+    success : false,
+    message : "Group name too long!"
   })
 
-  }
+}
 
-  try {
+if (groupName !== undefined && typeof groupName === "string" && /^[a-zA-Z0-9]+$/.test(groupName) === false) {
+  return res.status(400).json({
+    success : false,
+    message : "Group name cannot contain special characters and spaces."
+  })
+}
 
-   const result =  await pool.query('SELECT group_id FROM groups WHERE group_id = $1' , [groupID])
+if (passKey !== undefined &&  typeof passKey === "string" && validator.isStrongPassword(passKey) === false) {
 
-   if (result.rowCount === 0) {
-    return res.status(404).json({
-      success : false,
-      message : "No such groups found with given ID."
-    })
-   }
-
-   if (groupPasskey !== undefined) {
-
-    hashedGroupPasskey = await bcrypt.hash(groupPasskey , 13)
-
-   }
-
-   // also we have to check the length of description and basic validations.
+  return res.status(400).json({
+    success : false,
+    message : "Passkey must be at least 8 characters long and contain at least one lowercase letter, one uppercase letter, one number, and one special character."
+  })
+}
 
 
-   await pool.query("UPDATE groups SET group_name = COALESCE($1 , group_name) , hashed_group_passkey = COALESCE($2 , hashed_group_passkey) , group_description = COALESCE($3 , group_description) WHERE group_id = $4" , [groupName , hashedGroupPasskey , groupDescription , groupID])
+if (description !== undefined && typeof description === "string" && /^[a-zA-Z0-9 ]+$/.test(description) === false) {
+  return res.status(400).json({
+    success : false,
+    message : "Group description should not contain any special symbols."
+  })
+}
+
+if (description !== undefined && typeof description === "string" && description.length < 20) {
+  return res.status(400).json({
+    success : false,
+    message : "Description too short!"
+  })
+}
+
+if (description !== undefined && typeof description === "string" && description.length > 250) {
+  return res.status(400).json({
+    success : false,
+    message : "Description too long!"
+  })
+}
+
+try {
+
+const result = await pool.query("SELECT group_id FROM groups WHERE group_id = $1 AND user_id = $2" , [groupID , userID])
+
+if (result.rowCount === 0) {
+  return res.status(404).json({
+    success : false,
+    message : "No groups matched with given ID."
+  })
+}
+
+if (passKey !== undefined && passKey?.length >=8) {
+
+   hashedGroupPasskey = await bcrypt.hash(passKey , 13)
+
+}
 
 
-   return res.status(200).json({
-    success : true,
-    message : "Group information updated sucessfully."
-   })
+await pool.query("UPDATE groups SET group_name = COALESCE($1 , group_name) , hashed_group_passkey = COALESCE($2 , hashed_group_passkey) , group_description = COALESCE($3 , group_description) WHERE group_id = $4 AND user_id = $5" , [groupName , hashedGroupPasskey , description , groupID , userID])
+
+return res.status(200).json({
+  success : true,
+  message : "Group Information Updated."
+})
 
 
-  }
+}
 
-  catch (error : any) {
-    console.log(error);
-    return res.status(500).json({
-      success : false,
-      message : "Server Error"
-    })
-  }
+catch (error : any) {
+  console.log(error);
+ return res.status(400).json({
+    success : false,
+    message : "Server Error"
+  })
 
+
+}
 
 }
 
 
 
-export {createGroup , viewGroups , DeleteGroup , searchGroupName , JoinGroup , UpdateGroupInfo};
+
+
+export {createGroup , viewGroups , DeleteGroup , searchGroupName , JoinGroup , UpdateGroupInfo };

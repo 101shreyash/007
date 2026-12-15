@@ -6,8 +6,8 @@ import VerfiyAuth from "../middleware/authMiddleware.js";
 const Router = express();
 
 
-Router.get("/group" , VerfiyAuth , viewGroups)
-Router.post("/group" , VerfiyAuth , createGroup)
+Router.get("/group" , VerfiyAuth , viewGroups) // view paginated Groups.
+Router.post("/group" , VerfiyAuth , createGroup) 
 
 Router.get("/group/:groupName" , VerfiyAuth , searchGroupName)
 
